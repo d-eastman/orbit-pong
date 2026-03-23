@@ -15,6 +15,10 @@ export const BALL_SPEED_MIN = 1;
 export const BALL_SPEED_MAX = 7;
 export const BALL_SIZE_MIN = 4;
 export const BALL_SIZE_MAX = 18;
+export const PADDLE_SPEED_MIN = 1;
+export const PADDLE_SPEED_MAX = 5;
+export const BALL_ACCEL_MIN = 0;
+export const BALL_ACCEL_MAX = 0.5;
 
 // ── Angle Math ─────────────────────────────────────────────────────────────────
 export function normalizeAngle(a) {
@@ -94,7 +98,7 @@ export function bounceBall(ball, cx, cy, arenaRadius, paddleAngle, paddleArc, sp
 
 // ── State ──────────────────────────────────────────────────────────────────────
 export function initGameState(cx, cy, radius, config) {
-  const { paddleWidth, ballSpeed, ballSize } = config;
+  const { paddleWidth, ballSpeed, ballSize, paddleSpeed = 3, ballAccelRate = 0 } = config;
   const paddleArc = TAU * paddleWidth;
   const ball = createBall(cx, cy, ballSpeed, ballSize);
 
@@ -112,22 +116,33 @@ export function initGameState(cx, cy, radius, config) {
     shakeX: 0,
     shakeY: 0,
     ballSpeed,
+    currentBallSpeed: ballSpeed,
+    ballAccelRate,
+    paddleSpeed,
   };
 }
 
-export function updatePaddleAngle(currentAngle, targetAngle) {
+export function paddleSmoothFactor(paddleSpeed) {
+  return PADDLE_SMOOTH_FACTOR * (paddleSpeed / 3);
+}
+
+export function keyboardAngularSpeed(paddleSpeed) {
+  return KEYBOARD_ANGULAR_SPEED * (paddleSpeed / 3);
+}
+
+export function updatePaddleAngle(currentAngle, targetAngle, paddleSpeed = 3) {
   const diff = angleDiff(targetAngle, currentAngle);
-  return normalizeAngle(currentAngle + diff * PADDLE_SMOOTH_FACTOR);
+  return normalizeAngle(currentAngle + diff * paddleSmoothFactor(paddleSpeed));
 }
 
 export function updateGameState(state, targetPaddleAngle) {
   if (state.gameOver) return state;
 
-  let { ball, paddle, lives, score, hitFlash, missFlash, shakeX, shakeY } = state;
-  const { cx, cy, radius, ballSpeed } = state;
+  let { ball, paddle, lives, score, hitFlash, missFlash, shakeX, shakeY, currentBallSpeed } = state;
+  const { cx, cy, radius, ballSpeed, ballAccelRate, paddleSpeed } = state;
 
   // Update paddle
-  const newPaddleAngle = updatePaddleAngle(paddle.angle, targetPaddleAngle);
+  const newPaddleAngle = updatePaddleAngle(paddle.angle, targetPaddleAngle, paddleSpeed);
   paddle = { ...paddle, angle: newPaddleAngle };
 
   // Move ball
@@ -147,7 +162,8 @@ export function updateGameState(state, targetPaddleAngle) {
 
     if (isPaddleHit(bAngle, paddle.angle, paddle.arc)) {
       // Hit!
-      ball = bounceBall(ball, cx, cy, radius, paddle.angle, paddle.arc, ballSpeed);
+      currentBallSpeed += ballAccelRate;
+      ball = bounceBall(ball, cx, cy, radius, paddle.angle, paddle.arc, currentBallSpeed);
       score += 1;
       hitFlash = HIT_FLASH_FRAMES;
     } else {
@@ -172,10 +188,11 @@ export function updateGameState(state, targetPaddleAngle) {
         };
       }
 
-      // Respawn ball
+      // Respawn ball (reset speed to base)
+      currentBallSpeed = ballSpeed;
       ball = createBall(cx, cy, ballSpeed, state.ball.ballRadius);
     }
   }
 
-  return { ...state, ball, paddle, lives, score, hitFlash, missFlash, shakeX, shakeY };
+  return { ...state, ball, paddle, lives, score, hitFlash, missFlash, shakeX, shakeY, currentBallSpeed };
 }

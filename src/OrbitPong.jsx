@@ -10,7 +10,11 @@ import {
   BALL_SPEED_MAX,
   BALL_SIZE_MIN,
   BALL_SIZE_MAX,
-  KEYBOARD_ANGULAR_SPEED,
+  PADDLE_SPEED_MIN,
+  PADDLE_SPEED_MAX,
+  BALL_ACCEL_MIN,
+  BALL_ACCEL_MAX,
+  keyboardAngularSpeed,
   HIT_FLASH_FRAMES,
   MISS_FLASH_FRAMES,
 } from "./gameLogic.js";
@@ -109,9 +113,21 @@ function MenuScreen({ config, setConfig, onPlay }) {
           borderRadius: 12,
           padding: 24,
           width: 280,
-          marginBottom: 24,
+          marginBottom: 12,
         }}
       >
+        <div
+          style={{
+            fontFamily: FONT,
+            fontSize: 11,
+            color: COLORS.hud,
+            textTransform: "uppercase",
+            letterSpacing: 1.5,
+            marginBottom: 12,
+          }}
+        >
+          Paddle
+        </div>
         <Slider
           label="Paddle Width"
           min={PADDLE_WIDTH_MIN}
@@ -121,6 +137,37 @@ function MenuScreen({ config, setConfig, onPlay }) {
           onChange={(v) => setConfig((c) => ({ ...c, paddleWidth: v }))}
           format={(v) => `${Math.round(v * 100)}%`}
         />
+        <Slider
+          label="Paddle Speed"
+          min={PADDLE_SPEED_MIN}
+          max={PADDLE_SPEED_MAX}
+          step={0.5}
+          value={config.paddleSpeed}
+          onChange={(v) => setConfig((c) => ({ ...c, paddleSpeed: v }))}
+        />
+      </div>
+
+      <div
+        style={{
+          background: COLORS.menuCard,
+          borderRadius: 12,
+          padding: 24,
+          width: 280,
+          marginBottom: 24,
+        }}
+      >
+        <div
+          style={{
+            fontFamily: FONT,
+            fontSize: 11,
+            color: COLORS.hud,
+            textTransform: "uppercase",
+            letterSpacing: 1.5,
+            marginBottom: 12,
+          }}
+        >
+          Ball
+        </div>
         <Slider
           label="Ball Speed"
           min={BALL_SPEED_MIN}
@@ -137,6 +184,15 @@ function MenuScreen({ config, setConfig, onPlay }) {
           value={config.ballSize}
           onChange={(v) => setConfig((c) => ({ ...c, ballSize: v }))}
           format={(v) => `${v}px`}
+        />
+        <Slider
+          label="Ball Acceleration"
+          min={BALL_ACCEL_MIN}
+          max={BALL_ACCEL_MAX}
+          step={0.05}
+          value={config.ballAccelRate}
+          onChange={(v) => setConfig((c) => ({ ...c, ballAccelRate: v }))}
+          format={(v) => (v === 0 ? "Off" : `+${v.toFixed(2)}/hit`)}
         />
       </div>
 
@@ -368,14 +424,15 @@ function GameScreen({ config, onBackToMenu }) {
 
       // Keyboard input
       const keys = inputRef.current.keys;
+      const kbSpeed = keyboardAngularSpeed(s.paddleSpeed);
       if (keys["a"] || keys["A"] || keys["ArrowLeft"]) {
         inputRef.current.targetAngle = normalizeAngle(
-          inputRef.current.targetAngle - KEYBOARD_ANGULAR_SPEED
+          inputRef.current.targetAngle - kbSpeed
         );
       }
       if (keys["d"] || keys["D"] || keys["ArrowRight"]) {
         inputRef.current.targetAngle = normalizeAngle(
-          inputRef.current.targetAngle + KEYBOARD_ANGULAR_SPEED
+          inputRef.current.targetAngle + kbSpeed
         );
       }
 
@@ -467,8 +524,10 @@ export default function OrbitPong() {
   const [screen, setScreen] = useState("menu");
   const [config, setConfig] = useState({
     paddleWidth: 0.15,
-    ballSpeed: 3,
+    ballSpeed: 2,
     ballSize: 8,
+    ballAccelRate: 0.05,
+    paddleSpeed: 2.5,
   });
 
   if (screen === "menu") {
